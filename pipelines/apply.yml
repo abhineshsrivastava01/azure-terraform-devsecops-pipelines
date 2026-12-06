@@ -1,0 +1,20 @@
+name: Environment Gated Apply
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform Apply
+        run: |
+          echo "Deploying Azure Landing Zone to ${{ inputs.environment }}"
+          terraform -chdir=environments/${{ inputs.environment }} init
+          terraform -chdir=environments/${{ inputs.environment }} apply -auto-approve

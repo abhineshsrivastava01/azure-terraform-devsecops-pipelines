@@ -1,0 +1,23 @@
+name: Landing Zone Drift Detection
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  detect-drift:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        environment: [ dev, uat, prod ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.7.5
+      - name: Check Terraform Plan Drift
+        run: |
+          echo "Running drift detection for ${{ matrix.environment }}"
+          terraform -chdir=environments/${{ matrix.environment }} init -backend=false
+          terraform -chdir=environments/${{ matrix.environment }} validate

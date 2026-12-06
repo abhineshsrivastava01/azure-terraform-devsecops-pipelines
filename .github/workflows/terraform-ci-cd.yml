@@ -1,0 +1,39 @@
+name: Azure Landing Zone DevSecOps CI/CD
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target Landing Zone environment"
+        required: true
+        default: "dev"
+        type: choice
+        options: [ dev, uat, prod ]
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate:
+    uses: ./.github/workflows/../../pipelines/validate.yml
+
+  security-scan:
+    needs: validate
+    uses: ./.github/workflows/../../pipelines/security-scan.yml
+
+  cost-estimation:
+    needs: validate
+    uses: ./.github/workflows/../../pipelines/cost-estimation.yml
+
+  apply:
+    if: github.ref == 'refs/heads/main'
+    needs: [ security-scan, cost-estimation ]
+    uses: ./.github/workflows/../../pipelines/apply.yml
+    with:
+      environment: ${{ github.event.inputs.environment || 'dev' }}
